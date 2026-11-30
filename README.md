@@ -87,3 +87,42 @@ Abrir `http://localhost:5173` en el navegador. El archivo `.env` define `VITE_AP
 * Estados de carga y error visibles: `useFetch` entrega `loading` y `error`; `fetchApi` convierte los errores de red o del servidor en mensajes legibles y `AutorList` los muestra con un botón "Reintentar".
 * La lista de libros sigue usando `fetchMock` (agregar un libro y marcarlo como leído son cambios locales) hasta que el backend tenga el CRUD de libros, previsto para la Sesión 13.
 * Se agregó la dependencia `axios` como cliente HTTP.
+
+## Sesión 12 - Modelado y relaciones en el backend
+
+* Modelos y relaciones definidas en las apps `catalogo` y `lectura` (incluyendo `Autor` y `Libro` con relación `ForeignKey`).
+* Migraciones generadas y aplicadas con `python manage.py makemigrations` y `python manage.py migrate`.
+* Modelos registrados en el panel de administración de Django para gestión directa desde el admin.
+
+## Sesión 13 - CRUD completo en la API
+
+### Endpoints implementados (`DefaultRouter` bajo `/api/`)
+
+| Método | URL | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/api/autores/` | Lista todos los autores (incluye campo calculado `total_libros`) |
+| `POST` | `/api/autores/` | Crea un nuevo autor (`201 Created`) |
+| `GET` | `/api/autores/<id>/` | Muestra el detalle de un autor |
+| `PUT` / `PATCH` | `/api/autores/<id>/` | Actualiza un autor existente |
+| `DELETE` | `/api/autores/<id>/` | Elimina un autor (`204 No Content`) |
+| `GET` | `/api/libros/` | Lista todos los libros con su autor asociado |
+| `POST` | `/api/libros/` | Crea un libro vinculado a un autor (`201 Created`) |
+| `GET` | `/api/libros/<id>/` | Muestra el detalle de un libro |
+| `PUT` / `PATCH` | `/api/libros/<id>/` | Actualiza un libro existente |
+| `DELETE` | `/api/libros/<id>/` | Elimina un libro (`204 No Content`) |
+
+* `AutorSerializer` y `LibroSerializer` (`ModelSerializer`) con validaciones de campos y respuestas de error (`400` / `404`) verificadas en Postman.
+* `AutorViewSet` y `LibroViewSet` (`ModelViewSet`) reemplazando la vista de solo lectura anterior.
+* Flujo de trabajo con ramas (`feat/...`), Pull Requests, revisión y merge hacia `main` en GitHub.
+
+## Sesión 14 - Integración final
+
+* Conexión de extremo a extremo entre el frontend en React/Vite (`http://localhost:5173`) y la API de Django (`http://127.0.0.1:8000/api/`).
+* Consumo de datos reales desde la base de datos para listar, crear, editar y eliminar autores y libros desde la interfaz visual.
+* Manejo de estados de carga, errores de red/API y control de concurrencia en el flujo de la aplicación.
+
+## Sesión 15 - Defensa del proyecto
+
+* Demostración funcional en vivo del sistema completo (backend DRF + frontend React + base de datos).
+* Preparación para cuestionario verbal individual sobre arquitectura, modelos, endpoints y flujo Git.
+* Historial de commits y Pull Requests revisado con avance progresivo desde las primeras sesiones.
