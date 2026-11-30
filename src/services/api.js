@@ -6,16 +6,43 @@ const cliente = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 })
 
-// Misma forma que fetchMock(recurso), asi useFetch puede usar cualquiera de las dos.
-// Pide la lista del recurso a la API de Django, por ejemplo GET /api/autores/
-export async function fetchApi(recurso) {
+// Convierte el error de axios en un mensaje legible
+function crearError(err) {
+  if (!err.response) {
+    return new Error("No se pudo conectar con el servidor. ¿Está encendido el backend?")
+  }
+  const { status, data } = err.response
+  if (data?.detail) return new Error(data.detail)
+  if (status === 400 && data && typeof data === "object") {
+    const mensajes = Object.entries(data).map(
+      ([campo, textos]) => campo + ": " + [].concat(textos).join(" ")
+    )
+    return new Error(mensajes.join(" | "))
+  }
+  return new Error("El servidor respondió con el error " + status)
+}
+
+async function pedir(config) {
   try {
-    const respuesta = await cliente.get("/" + recurso + "/")
+    const respuesta = await cliente.request(config)
     return respuesta.data
   } catch (err) {
-    if (err.response) {
-      throw new Error("El servidor respondi\u00f3 con el error " + err.response.status)
-    }
-    throw new Error("No se pudo conectar con el servidor. \u00bfEst\u00e1 encendido el backend?")
+    throw crearError(err)
   }
+}
+
+export function fetchApi(recurso) {
+  return pedir({ method: "get", url: "/" + recurso + "/" })
+}
+
+export function crearRecurso(recurso, datos) {
+  return pedir({ method: "post", url: "/" + recurso + "/", data: datos })
+}
+
+export function actualizarRecurso(recurso, id, datos) {
+  return pedir({ method: "put", url: "/" + recurso + "/" + id + "/", data: datos })
+}
+
+export function eliminarRecurso(recurso, id) {
+  return pedir({ method: "delete", url: "/" + recurso + "/" + id + "/" })
 }
