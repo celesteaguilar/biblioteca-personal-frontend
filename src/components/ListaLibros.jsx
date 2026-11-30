@@ -1,6 +1,6 @@
 import TarjetaLibro from './TarjetaLibro'
 
-function ListaLibros({ libros, onVerDetalle, onToggleLeido }) {
+function ListaLibros({ libros, ocupado, onVerDetalle, onCambiarEstado, onEliminar }) {
   if (libros.length === 0) {
     return <p className="lista-vacia">No hay libros que coincidan con el filtro.</p>
   }
@@ -11,8 +11,10 @@ function ListaLibros({ libros, onVerDetalle, onToggleLeido }) {
         <TarjetaLibro
           key={libro.id}
           libro={libro}
+          ocupado={ocupado}
           onVerDetalle={onVerDetalle}
-          onToggleLeido={onToggleLeido}
+          onCambiarEstado={onCambiarEstado}
+          onEliminar={onEliminar}
         />
       ))}
     </div>

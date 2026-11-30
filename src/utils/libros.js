@@ -4,6 +4,6 @@ export function filtrarLibros(libros, texto) {
   return libros.filter(
     (l) =>
       (l.titulo || "").toLowerCase().includes(q) ||
-      (l.autor || "").toLowerCase().includes(q)
+      String(l.autor_nombre || l.autor || "").toLowerCase().includes(q)
   );
 }

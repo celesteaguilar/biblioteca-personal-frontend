@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchMock } from './services/mock'
+import { fetchApi, crearRecurso, actualizarRecurso, eliminarRecurso } from './services/api'
 import { useFetch } from './hooks/useFetch'
 import { filtrarLibros } from './utils/libros'
 import ListaLibros from './components/ListaLibros'
@@ -15,32 +15,68 @@ function App() {
     setData: setLibros,
     loading: cargando,
     error,
-  } = useFetch(fetchMock, 'libros')
+    recargar,
+  } = useFetch(fetchApi, 'libros')
 
   const [filtroEstado, setFiltroEstado] = useState('todos')
   const [textoBusqueda, setTextoBusqueda] = useState('')
   const [idSeleccionado, setIdSeleccionado] = useState(null)
+  const [errorAccion, setErrorAccion] = useState('')
+  const [ocupado, setOcupado] = useState(false)
 
-  function manejarToggleLeido(id) {
-    setLibros((prev) =>
-      prev.map((libro) =>
-        libro.id === id ? { ...libro, leido: !libro.leido } : libro
-      )
-    )
+  // Cambia leído/pendiente. Envía la versión que tiene el usuario: si otra
+  // persona ya modificó el libro, la API responde 409.
+  async function manejarCambioEstado(libro) {
+    if (ocupado) return
+    setOcupado(true)
+    setErrorAccion('')
+    const nuevoEstado = libro.estado === 'leido' ? 'pendiente' : 'leido'
+    try {
+      const actualizado = await actualizarRecurso('libros', libro.id, {
+        titulo: libro.titulo,
+        autor: libro.autor,
+        isbn: libro.isbn,
+        anio_publicacion: libro.anio_publicacion,
+        paginas: libro.paginas,
+        estado: nuevoEstado,
+        calificacion: nuevoEstado === 'leido' ? libro.calificacion : null,
+        version: libro.version,
+      })
+      setLibros((prev) => prev.map((l) => (l.id === actualizado.id ? actualizado : l)))
+    } catch (err) {
+      setErrorAccion(err.message)
+    } finally {
+      setOcupado(false)
+    }
   }
 
-  function manejarAgregarLibro(nuevoLibro) {
-    setLibros((prev) => [
-      ...prev,
-      { ...nuevoLibro, id: prev.length > 0 ? Math.max(...prev.map((l) => l.id)) + 1 : 1 },
-    ])
+  // Lanza el error para que el formulario lo muestre.
+  async function manejarAgregarLibro(datos) {
+    const nuevo = await crearRecurso('libros', datos)
+    setLibros((prev) => [nuevo, ...prev])
+  }
+
+  async function manejarEliminar(libro) {
+    if (ocupado) return
+    if (!window.confirm('¿Eliminar "' + libro.titulo + '"?')) return
+    setOcupado(true)
+    setErrorAccion('')
+    try {
+      await eliminarRecurso('libros', libro.id)
+      setLibros((prev) => prev.filter((l) => l.id !== libro.id))
+      if (idSeleccionado === libro.id) setIdSeleccionado(null)
+    } catch (err) {
+      setErrorAccion(err.message)
+    } finally {
+      setOcupado(false)
+    }
   }
 
   const librosFiltrados = filtrarLibros(libros, textoBusqueda).filter((libro) => {
     return (
       filtroEstado === 'todos' ||
-      (filtroEstado === 'leidos' && libro.leido) ||
-      (filtroEstado === 'pendientes' && !libro.leido)
+      (filtroEstado === 'leidos' && libro.estado === 'leido') ||
+      (filtroEstado === 'pendientes' && libro.estado !== 'leido')
     )
   })
 
@@ -52,7 +88,16 @@ function App() {
       <p>Proyecto integrador — Herramientas Avanzadas para el Desarrollo de Aplicaciones (102HAD1)</p>
 
       {cargando && <p className="estado-carga">Cargando libros...</p>}
-      {error && <p className="estado-error">Ocurrió un error: {error}</p>}
+      {error && (
+        <p className="estado-error">
+          Ocurrió un error: {error} <button onClick={recargar}>Reintentar</button>
+        </p>
+      )}
+      {errorAccion && (
+        <p className="estado-error">
+          {errorAccion} <button onClick={() => { setErrorAccion(''); recargar() }}>Recargar lista</button>
+        </p>
+      )}
 
       {!cargando && !error && (
         <>
@@ -65,8 +110,10 @@ function App() {
 
           <ListaLibros
             libros={librosFiltrados}
+            ocupado={ocupado}
             onVerDetalle={setIdSeleccionado}
-            onToggleLeido={manejarToggleLeido}
+            onCambiarEstado={manejarCambioEstado}
+            onEliminar={manejarEliminar}
           />
 
           <FormularioLibro onAgregarLibro={manejarAgregarLibro} />
